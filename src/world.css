@@ -1,0 +1,161 @@
+.trail-world {
+  --walker-direction: 1;
+  --walker-x: 998px;
+  --world-scale: 1;
+  --camera-offset: 0px;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 4140px;
+  height: 724px;
+  transform: translate3d(var(--camera-offset), 0, 0) scale(var(--world-scale));
+  transform-origin: left top;
+  will-change: transform;
+}
+
+.trail-tile {
+  position: absolute;
+  top: 0;
+  height: 724px;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  object-fit: fill;
+}
+
+.trail-tile--start {
+  left: 0;
+  width: 2172px;
+}
+
+.trail-tile--cabins {
+  left: 1968px;
+  width: 2172px;
+  height: 752px;
+  mask-image: linear-gradient(to right, transparent, black 204px);
+}
+
+.world-marker {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  min-width: 124px;
+  padding: 0;
+  color: #fff1c9;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.world-marker::after {
+  content: '';
+  position: absolute;
+  inset: -15px -12px;
+}
+
+.world-marker--cabin::after {
+  inset-block-start: -125px;
+}
+
+.world-marker--cabin::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: calc(100% - 2px);
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 27px;
+  border-inline: 2px solid #573a25;
+  background: #97683d;
+  pointer-events: none;
+}
+
+.world-marker__plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 5px 10px;
+  color: #fff2c7;
+  border: 2px solid #a47545;
+  border-bottom-color: #593725;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #724a33 0%, #633a28 51%, #573422 53%, #64432a 100%);
+  box-shadow: 0 2px 0 #432614, 0 4px 12px #24170d42;
+  font: 500 13px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s, translate .15s;
+}
+
+.world-marker--board .world-marker__plate {
+  padding: 3px 8px;
+  min-height: 30px;
+}
+
+.world-marker[data-nearby='true'] .world-marker__plate,
+.world-marker:hover .world-marker__plate,
+.world-marker:focus-visible .world-marker__plate {
+  color: #372317;
+  background: #ffe1a0;
+  border-color: #6a4626;
+  translate: 0 -2px;
+}
+
+.world-marker:focus-visible {
+  outline: 0;
+}
+
+.world-marker:focus-visible .world-marker__plate {
+  outline: 3px solid #123d32;
+  outline-offset: 3px;
+}
+
+.trail-walker {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  transform: translate3d(var(--walker-x), 0, 0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.trail-walker__shadow {
+  position: absolute;
+  top: -6px;
+  left: -31px;
+  width: 62px;
+  height: 12px;
+  border-radius: 50%;
+  background: #43242042;
+  filter: blur(1.5px);
+}
+
+.trail-walker__sprite {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 78px;
+  height: 104px;
+  background: url('/art/explorer.png') left center / 600% 100% no-repeat;
+  image-rendering: pixelated;
+  transform: translateX(-50%) scaleX(var(--walker-direction));
+}
+
+.trail-world[data-moving='true'] .trail-walker__sprite {
+  animation: trail-walk 500ms steps(5, end) infinite;
+}
+
+@keyframes trail-walk {
+  to { background-position: right center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-world[data-moving='true'] .trail-walker__sprite { animation: none; }
+  .world-marker__plate { transition: none; }
+}

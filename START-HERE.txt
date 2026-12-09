@@ -1,0 +1,23 @@
+Trailhead forest portfolio
+
+The ZIP contains the complete React and Vite project, plus the built website
+in dist/. Extract the ZIP before opening or editing files.
+
+To run the built website locally with Python installed, open a terminal in
+the extracted Trailhead folder and run:
+
+  python3 -m http.server 8000 --directory dist
+
+Then open http://localhost:8000 in your browser. On Windows, you can use
+py -m http.server 8000 --directory dist if python3 is unavailable.
+
+To edit the project, install Node.js 22.12 or newer, then run:
+
+  npm ci
+  npm run dev
+
+Open http://localhost:3000. Edit src/data/portfolio.js to customize the
+intro, résumé, projects, and contact information.
+
+For static hosting, upload the contents of dist/ to your host.
+Keep the source files for future changes.

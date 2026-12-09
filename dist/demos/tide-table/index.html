@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7eee7">
+  <title>Tide Table · Trailhead</title>
+  <style>
+    @font-face { font-family: Geist; src: url('../../fonts/geist.woff2') format('woff2'); font-display: swap; }
+    :root { font-family: Geist, system-ui, sans-serif; background: #e7eee7; color: #163b34; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 850px; padding: clamp(24px, 6vw, 68px) 20px; margin: auto; }
+    a { color: #2b6055; font-weight: 650; text-underline-offset: .25em; }
+    :focus-visible { outline: 3px solid #a45d22; outline-offset: 3px; }
+    h1 { font-size: clamp(3.2rem, 10vw, 6rem); line-height: .95; margin: .5rem 0 1rem; letter-spacing: -.085em; }
+    h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.035em; }
+    header > p { color: #3d6259; margin: .45rem 0 1.5rem; }
+    .eyebrow { margin-top: 2.5rem; text-transform: uppercase; letter-spacing: .12em; font: 700 .75rem ui-monospace, monospace; }
+    .panel { border: 1px solid #bfcec1; background: #fbfbf3; border-radius: 21px; padding: clamp(1rem, 4vw, 2rem); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+    .days { display: flex; flex-wrap: wrap; gap: .4rem; }
+    button {
+      border: 1px solid #adc4b8; border-radius: 999px; padding: .6rem .85rem; min-height: 44px;
+      color: #204f43; background: #f4f7ee; cursor: pointer; font: 650 .9rem Geist, system-ui, sans-serif;
+    }
+    button:hover { background: #e7efe2; }
+    button[aria-pressed="true"] { color: #fbfbf3; background: #1e5b4d; border-color: #1e5b4d; }
+    .day-label { margin: 1.1rem 0 .35rem; color: #376354; font: 650 .8rem ui-monospace, monospace; }
+    canvas { display: block; width: 100%; height: clamp(148px, 35vw, 248px); }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; text-align: left; }
+    caption { text-align: left; font-weight: 700; padding: 1.15rem 0 .5rem; }
+    th, td { padding: .55rem .35rem; border-bottom: 1px solid #d8e0d1; }
+    thead th { color: #3b665a; font: 650 .72rem ui-monospace, monospace; text-transform: uppercase; letter-spacing: .03em; }
+    td:last-child, th:last-child { text-align: right; }
+    .notice { margin: 1rem 0 0; font-size: .85rem; color: #46685e; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../../#projects">← Back to Trailhead projects</a>
+      <p class="eyebrow">Project demo · Data tools</p>
+      <h1>Tide Table</h1>
+      <p>Read a day of high and low tides at fictional Alder Bay.</p>
+    </header>
+    <section class="panel" aria-labelledby="station">
+      <div class="toolbar">
+        <h2 id="station">Alder Bay</h2>
+        <div class="days" role="group" aria-label="Choose a day">
+          <button type="button" data-day="0" aria-pressed="true">Day 1</button>
+          <button type="button" data-day="1" aria-pressed="false">Day 2</button>
+        </div>
+      </div>
+      <p id="day-label" class="day-label" role="status">Day 1 · Local time</p>
+      <canvas id="chart" aria-hidden="true"></canvas>
+      <table>
+        <caption>High and low tides</caption>
+        <thead><tr><th scope="col">Time</th><th scope="col">Tide</th><th scope="col">Height</th></tr></thead>
+        <tbody id="readings">
+          <tr><td>03:00</td><td>High</td><td>2.5 m</td></tr>
+          <tr><td>09:00</td><td>Low</td><td>0.5 m</td></tr>
+          <tr><td>15:00</td><td>High</td><td>2.9 m</td></tr>
+          <tr><td>21:00</td><td>Low</td><td>0.9 m</td></tr>
+        </tbody>
+      </table>
+      <p class="notice">Fictional station and tide readings for demonstration.</p>
+    </section>
+  </main>
+  <script type="module">
+    const days = [
+      { readings: [[3, 'High', 2.5], [9, 'Low', 0.5], [15, 'High', 2.9], [21, 'Low', 0.9]], midnight: [1.7, 1.5] },
+      { readings: [[4, 'High', 2.6], [10, 'Low', 0.3], [16, 'High', 3.1], [22, 'Low', 0.8]], midnight: [1.5, 1.4] },
+    ];
+    const canvas = document.querySelector('#chart');
+    const body = document.querySelector('#readings');
+    const status = document.querySelector('#day-label');
+    const buttons = [...document.querySelectorAll('[data-day]')];
+    let selectedDay = 0;
+
+    const formatTime = (hour) => String(hour).padStart(2, '0') + ':00';
+
+    function drawChart() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ctx = canvas.getContext('2d');
+      if (!ctx || width <= 56 || height <= 40) return;
+
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      ctx.scale(ratio, ratio);
+      const left = 32;
+      const right = width - 20;
+      const bottom = height - 28;
+      const top = 6;
+      const x = (hour) => left + (right - left) * hour / 24;
+      const y = (meters) => bottom - (bottom - top) * meters / 3.4;
+      const { readings, midnight } = days[selectedDay];
+      const points = [[0, '', midnight[0]], ...readings, [24, '', midnight[1]]];
+
+      ctx.font = '11px system-ui';
+      ctx.fillStyle = '#376354';
+      ctx.strokeStyle = '#c9d9ca';
+      ctx.beginPath();
+      for (const level of [0, 1, 2, 3]) {
+        ctx.fillText(level + ' m', 1, y(level) + 4);
+        ctx.moveTo(left, y(level));
+        ctx.lineTo(right, y(level));
+      }
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      for (const hour of [0, 6, 12, 18, 24]) {
+        ctx.fillText(formatTime(hour), x(hour), height - 7);
+      }
+
+      function trace() {
+        ctx.moveTo(x(points[0][0]), y(points[0][2]));
+        for (let index = 1; index < points.length; index++) {
+          const previous = points[index - 1];
+          const point = points[index];
+          const center = x((previous[0] + point[0]) / 2);
+          ctx.bezierCurveTo(center, y(previous[2]), center, y(point[2]), x(point[0]), y(point[2]));
+        }
+      }
+
+      const fill = ctx.createLinearGradient(0, top, 0, bottom);
+      fill.addColorStop(0, '#89c5b0');
+      fill.addColorStop(1, '#e3efe1');
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      trace();
+      ctx.lineTo(right, bottom);
+      ctx.lineTo(left, bottom);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#226b5a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      trace();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f7ce6e';
+      for (const [hour, , level] of readings) {
+        ctx.beginPath();
+        ctx.arc(x(hour), y(level), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function changeDay(index) {
+      selectedDay = index;
+      buttons.forEach((button, position) => button.setAttribute('aria-pressed', String(index === position)));
+      status.textContent = 'Day ' + (index + 1) + ' · Local time';
+      const rows = days[index].readings.map(([hour, tide, meters]) => {
+        const row = document.createElement('tr');
+        for (const value of [formatTime(hour), tide, meters.toFixed(1) + ' m']) {
+          const cell = row.insertCell();
+          cell.textContent = value;
+        }
+        return row;
+      });
+      body.replaceChildren(...rows);
+      drawChart();
+    }
+
+    buttons.forEach((button, index) => button.addEventListener('click', () => changeDay(index)));
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(drawChart);
+      observer.observe(canvas);
+    } else {
+      window.addEventListener('resize', drawChart);
+    }
+    drawChart();
+  </script>
+</body>
+</html>
