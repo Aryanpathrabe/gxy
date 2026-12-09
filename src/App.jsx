@@ -27,8 +27,8 @@ function MovementButton({ direction, movement }) {
         movement.press(direction, `pointer:${event.pointerId}`)
       }}
       onPointerUp={(event) => movement.release(`pointer:${event.pointerId}`)}
-      onPointerCancel={(event) => movement.release(`pointer:${event.pointerId}`)}
-      onLostPointerCapture={(event) => movement.release(`pointer:${event.pointerId}`)}
+      onPointerCancel={(event) => movement.release(`pointer:${event.pointerId}`, true)}
+      onLostPointerCapture={(event) => movement.release(`pointer:${event.pointerId}`, true)}
       onClick={(event) => {
         if (event.detail === 0) movement.step(direction)
       }}

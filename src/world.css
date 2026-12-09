@@ -143,19 +143,11 @@
   width: 78px;
   height: 104px;
   background: url('/art/explorer.png') left center / 600% 100% no-repeat;
+  background-position-x: var(--walker-pose, 0%);
   image-rendering: pixelated;
   transform: translateX(-50%) scaleX(var(--walker-direction));
 }
 
-.trail-world[data-moving='true'] .trail-walker__sprite {
-  animation: trail-walk 500ms steps(5, end) infinite;
-}
-
-@keyframes trail-walk {
-  to { background-position: right center; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .trail-world[data-moving='true'] .trail-walker__sprite { animation: none; }
   .world-marker__plate { transition: none; }
 }

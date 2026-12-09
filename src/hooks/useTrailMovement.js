@@ -6,6 +6,9 @@ import {
 
 const WALK_SPEED = 465
 const STEP_LENGTH = 55
+const STEP_SECONDS = 0.18
+const POSE_DISTANCE = STEP_LENGTH / 3
+const SPRITE_FRAMES = 6
 const directionKeys = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }
 
 function limitToTrail(x) {
@@ -16,6 +19,7 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
   const model = useRef({
     x: TRAIL_START,
     direction: 1,
+    walkedDistance: 0,
     width: 0,
     height: 0,
     held: new Map(),
@@ -51,7 +55,10 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
     world.style.setProperty('--world-scale', scale)
     world.style.setProperty('--walker-x', `${position.x}px`)
     world.style.setProperty('--walker-direction', position.direction)
-    world.dataset.moving = String(moving && !position.reducedMotion)
+    const showStride = moving && !position.reducedMotion
+    const pose = showStride ? (1 + Math.floor(position.walkedDistance / POSE_DISTANCE)) % SPRITE_FRAMES : 0
+    world.style.setProperty('--walker-pose', `${pose * 100 / (SPRITE_FRAMES - 1)}%`)
+    world.dataset.moving = String(showStride)
     shell.style.setProperty('--trail-progress', `${routePercent(position.x)}%`)
 
     if (key !== position.statusKey) {
@@ -62,14 +69,15 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
 
   const tick = useCallback(function advance(time) {
     position.frame = 0
-    const seconds = position.previousTime ? Math.min((time - position.previousTime) / 1000, 0.25) : 0
+    const seconds = Math.max(0, Math.min((time - position.previousTime) / 1000, 0.25))
     position.previousTime = time
 
     const heldDirection = Array.from(position.held.values()).at(-1)
     const target = position.target
-    const direction = heldDirection ?? (target ? Math.sign(target.x - position.x) : 0)
+    const direction = target ? Math.sign(target.x - position.x) : heldDirection
     const oldX = position.x
-    const distance = WALK_SPEED * seconds
+    const speed = target?.stepDirection ? STEP_LENGTH / STEP_SECONDS : WALK_SPEED
+    const distance = speed * seconds
 
     if (direction) {
       position.direction = direction
@@ -83,7 +91,9 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
       position.target = null
     }
 
-    draw(!arrived && position.x !== oldX)
+    const traveled = Math.abs(position.x - oldX)
+    position.walkedDistance += traveled
+    draw(traveled > 0 && (!arrived || Boolean(heldDirection)))
 
     if (arrived) target.onArrival?.()
     if (position.held.size || position.target) {
@@ -94,7 +104,10 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
   }, [draw, position])
 
   const queueFrame = useCallback(() => {
-    if (!position.frame) position.frame = requestAnimationFrame(tick)
+    if (!position.frame) {
+      position.previousTime = performance.now()
+      position.frame = requestAnimationFrame(tick)
+    }
   }, [position, tick])
 
   const stop = useCallback(() => {
@@ -109,22 +122,32 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
   const step = useCallback((direction) => {
     if (paused) return
     onWalk()
-    position.target = null
     position.direction = direction
-    position.x = limitToTrail(position.x + direction * STEP_LENGTH)
-    draw()
-  }, [draw, onWalk, paused, position])
+    const from = position.target?.stepDirection === direction ? position.target.x : position.x
+    const destination = limitToTrail(from + direction * STEP_LENGTH)
+    if (position.reducedMotion || destination === position.x) {
+      position.target = null
+      position.x = destination
+      draw()
+      return
+    }
+    position.target = { x: destination, stepDirection: direction }
+    queueFrame()
+  }, [draw, onWalk, paused, position, queueFrame])
 
   const press = useCallback((direction, source) => {
     if (paused || position.held.has(source)) return
     step(direction)
     position.held.set(source, direction)
-    draw(true)
     queueFrame()
-  }, [draw, paused, position, queueFrame, step])
+  }, [paused, position, queueFrame, step])
 
-  const release = useCallback((source) => {
-    position.held.delete(source)
+  const release = useCallback((source, cancelled = false) => {
+    if (!position.held.delete(source)) return
+    const remainingDirection = Array.from(position.held.values()).at(-1)
+    if (cancelled || (remainingDirection && remainingDirection !== position.target?.stepDirection)) {
+      position.target = null
+    }
     if (!position.held.size && !position.target) stop()
   }, [position, stop])
 
@@ -150,6 +173,7 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
     stop()
     position.x = TRAIL_START
     position.direction = 1
+    position.walkedDistance = 0
     draw()
   }, [draw, position, stop])
 
