@@ -140,9 +140,9 @@
   position: absolute;
   bottom: -3px;
   left: 0;
-  width: 78px;
-  height: 104px;
-  background: url('/art/explorer.png') left center / 600% 100% no-repeat;
+  width: 99px;
+  height: 110px;
+  background: url('/art/explorer.png?v=2') left center / 600% 100% no-repeat;
   background-position-x: var(--walker-pose, 0%);
   image-rendering: pixelated;
   transform: translateX(-50%) scaleX(var(--walker-direction));
