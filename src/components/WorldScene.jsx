@@ -7,8 +7,8 @@ const art = import.meta.env.BASE_URL + 'art/'
 export default function WorldScene({ worldRef, nearbyId, visibleIds, onVisit }) {
   return (
     <div className="trail-world" ref={worldRef} data-moving="false">
-      <img className="trail-tile trail-tile--start" src={`${art}trailhead.webp`} alt="" fetchPriority="high" draggable="false" />
-      <img className="trail-tile trail-tile--cabins" src={`${art}forest-cabins.webp`} alt="" loading="lazy" draggable="false" />
+      <img className="trail-tile trail-tile--start" src={`${art}alpine-trail.jpg`} alt="" fetchPriority="high" draggable="false" />
+      <img className="trail-tile trail-tile--cabins" src={`${art}alpine-village.jpg`} alt="" decoding="async" draggable="false" />
       {TRAIL_STOPS.map((stop) => {
         const isBoard = stop.kind === 'board'
         const Icon = isBoard ? ArrowUpRight : DoorOpen
@@ -20,7 +20,7 @@ export default function WorldScene({ worldRef, nearbyId, visibleIds, onVisit }) 
             key={stop.id}
             style={{ left: stop.signX, top: stop.signY }}
             data-nearby={nearbyId === stop.id}
-            aria-label={stop.action}
+            aria-label={`${stop.action} at ${stop.name}`}
             aria-hidden={visible ? undefined : true}
             tabIndex={visible ? 0 : -1}
             onClick={() => onVisit(stop)}

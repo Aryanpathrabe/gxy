@@ -30,8 +30,7 @@
 .trail-tile--cabins {
   left: 1968px;
   width: 2172px;
-  height: 752px;
-  mask-image: linear-gradient(to right, transparent, black 204px);
+  mask-image: linear-gradient(to right, transparent 18px, black 204px);
 }
 
 .world-marker {
@@ -61,50 +60,43 @@
   inset-block-start: -125px;
 }
 
-.world-marker--cabin::before {
+.world-marker::before {
   content: '';
   position: absolute;
   z-index: -1;
-  top: calc(100% - 2px);
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 27px;
-  border-inline: 2px solid #573a25;
-  background: #97683d;
+  top: calc(100% - 3px);
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 30px;
+  background: linear-gradient(90deg, #413321, #8f7050 32%, #5c4630 48%, #483520);
+  box-shadow: 2px 1px 2px #30221352;
   pointer-events: none;
 }
 
 .world-marker__plate {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 5px 10px;
-  color: #fff2c7;
-  border: 2px solid #a47545;
-  border-bottom-color: #593725;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #724a33 0%, #633a28 51%, #573422 53%, #64432a 100%);
-  box-shadow: 0 2px 0 #432614, 0 4px 12px #24170d42;
-  font: 500 13px var(--mono);
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 11px;
+  color: #fff0cb;
+  border: 1px solid #886d47;
+  border-bottom: 2px solid #432f1e;
+  border-radius: 2px;
+  background: repeating-linear-gradient(177deg, transparent 0 5px, #cead7e15 6px, transparent 7px 10px),
+    linear-gradient(#685139, #493723);
+  box-shadow: 1px 2px 3px #291e1670;
+  font: 500 12px/1.2 var(--mono);
+  text-shadow: 0 1px #382a19;
   text-transform: uppercase;
-  letter-spacing: .06em;
+  letter-spacing: .08em;
   white-space: nowrap;
-  transition: background-color .15s, color .15s, translate .15s;
-}
-
-.world-marker--board .world-marker__plate {
-  padding: 3px 8px;
-  min-height: 30px;
 }
 
 .world-marker[data-nearby='true'] .world-marker__plate,
-.world-marker:hover .world-marker__plate,
-.world-marker:focus-visible .world-marker__plate {
-  color: #372317;
-  background: #ffe1a0;
-  border-color: #6a4626;
-  translate: 0 -2px;
+.world-marker:hover .world-marker__plate {
+  color: #ffdf93;
+  border-top-color: #c59b63;
 }
 
 .world-marker:focus-visible {
@@ -112,7 +104,7 @@
 }
 
 .world-marker:focus-visible .world-marker__plate {
-  outline: 3px solid #123d32;
+  outline: 3px solid #ffe3a2;
   outline-offset: 3px;
 }
 

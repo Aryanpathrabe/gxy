@@ -7,7 +7,7 @@ export const TRAIL_MAX = WORLD_WIDTH - 115
 export const REACH = 132
 
 export const TRAIL_STOPS = [
-  { id: 'trailhead', name: 'Trailhead', x: 1038, signX: 1124, signY: 514, kind: 'board', action: 'Read sign' },
+  { id: 'trailhead', name: 'Trailhead', x: TRAIL_START, signX: 1084, signY: 565, kind: 'board', action: 'Read sign' },
   { id: 'lookout', name: 'Lookout', x: 1776, signX: 1897, signY: 570, kind: 'cabin', action: 'Enter lookout' },
   { id: 'workshop', name: 'Workshop', x: 2704, signX: 2827, signY: 570, kind: 'cabin', action: 'Enter workshop' },
   { id: 'post-office', name: 'Post office', x: 3490, signX: 3614, signY: 570, kind: 'cabin', action: 'Enter post office' },

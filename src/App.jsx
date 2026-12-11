@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Compass, DoorOpen,
-  MapPin, RotateCcw, Signpost, X,
+  MapPin, Signpost, X,
 } from 'lucide-react'
 import Contact from './components/Contact.jsx'
 import Projects from './components/Projects.jsx'
 import WorldScene from './components/WorldScene.jsx'
 import { achievements, certifications, education, experience, profile, skills } from './data/portfolio.js'
-import { TRAIL_STOPS, routePercent } from './data/trail.js'
+import { TRAIL_STOPS } from './data/trail.js'
 import useTrailMovement from './hooks/useTrailMovement.js'
 import './styles.css'
 
-const cabinArt = import.meta.env.BASE_URL + 'art/cabin-interior.webp'
+const cabinArt = import.meta.env.BASE_URL + 'art/alpine-interior.jpg'
 
 function MovementButton({ direction, movement }) {
   const Icon = direction < 0 ? ArrowLeft : ArrowRight
@@ -48,7 +48,6 @@ function Route({ activeId, onWalkTo }) {
             key={stop.id}
             type="button"
             className="trail-route__stop"
-            style={{ left: `${routePercent(stop.x)}%` }}
             aria-label={`Walk to ${stop.name}`}
             aria-current={activeId === stop.id ? 'location' : undefined}
             onClick={() => onWalkTo(stop)}
@@ -189,26 +188,32 @@ export default function App() {
   const shellRef = useRef(null)
   const stageRef = useRef(null)
   const worldRef = useRef(null)
-  const [started, setStarted] = useState(false)
+  const introRef = useRef(null)
   const [openStop, setOpenStop] = useState(null)
-  const begin = useCallback(() => setStarted(true), [])
+
+  useEffect(() => {
+    const copy = introRef.current
+    const observer = new IntersectionObserver(([entry]) => {
+      copy.inert = !entry.isIntersecting
+    }, { root: stageRef.current })
+    observer.observe(copy)
+    return () => observer.disconnect()
+  }, [])
 
   const movement = useTrailMovement({
     stageRef,
     worldRef,
     shellRef,
     paused: Boolean(openStop),
-    onWalk: begin,
   })
   const currentStop = TRAIL_STOPS.find(({ id }) => id === movement.currentId)
   const nearbyStop = TRAIL_STOPS.find(({ id }) => id === movement.nearbyId)
   const { stop, walkTo, reset } = movement
 
   const open = useCallback((landmark) => {
-    begin()
     stop()
     setOpenStop(landmark)
-  }, [begin, stop])
+  }, [stop])
 
   useEffect(() => {
     function onKeyDown(event) {
@@ -229,13 +234,12 @@ export default function App() {
 
   function restart() {
     reset()
-    setStarted(false)
     stageRef.current.focus({ preventScroll: true })
   }
 
   function startExploring() {
     stageRef.current.focus({ preventScroll: true })
-    walkTo(TRAIL_STOPS[0].x)
+    walkTo(TRAIL_STOPS[1].x)
   }
 
   return (
@@ -247,31 +251,27 @@ export default function App() {
       <section className="trail-stage" ref={stageRef} tabIndex={-1} aria-label="Forest scene" aria-describedby="trail-instructions">
         <WorldScene
           worldRef={worldRef}
-          nearbyId={started ? movement.nearbyId : null}
+          nearbyId={movement.nearbyId}
           visibleIds={movement.visibleIds}
           onVisit={visit}
         />
 
-        {started ? (
-          <>
-            <h1 className="sr-only">{profile.headline}</h1>
-            <button className="trail-reset" type="button" onClick={restart}>
-              <RotateCcw size={16} aria-hidden="true" /> <span>Back to start</span>
+        <div className="trail-intro">
+          <div className="trail-intro__copy" ref={introRef}>
+            <p className="trail-intro__tag">Interactive portfolio</p>
+            <h1>{profile.headline}</h1>
+            <p className="trail-intro__description">{profile.intro}</p>
+            <button type="button" className="primary-button" onClick={startExploring}>
+              Start exploring <ArrowRight size={18} aria-hidden="true" />
             </button>
-          </>
-        ) : (
-          <div className="trail-intro">
-            <div className="trail-intro__copy">
-              <p className="trail-intro__tag"><Compass size={16} aria-hidden="true" /> Interactive portfolio</p>
-              <h1>{profile.headline}</h1>
-              <p className="trail-intro__description">{profile.intro}</p>
-              <button type="button" className="primary-button" onClick={startExploring}>
-                Start exploring <ArrowRight size={18} aria-hidden="true" />
-              </button>
-            </div>
           </div>
-        )}
+        </div>
       </section>
+
+      <button type="button" className="trail-brand" aria-label="Back to start" onClick={restart}>
+        <Compass size={22} aria-hidden="true" />
+        <span>{profile.name}</span>
+      </button>
 
       <footer className="trail-controls" aria-label="Trail controls">
         <div className="trail-location">
@@ -303,7 +303,7 @@ export default function App() {
 
       {openStop && <StopDialog stop={openStop} onClose={() => setOpenStop(null)} />}
       <p className="sr-only" role="status">
-        {started && nearbyStop ? `Near ${nearbyStop.name}. Press E to ${nearbyStop.action.toLowerCase()}.` : ''}
+        {nearbyStop ? `Near ${nearbyStop.name}. Press E to ${nearbyStop.action.toLowerCase()}.` : ''}
       </p>
     </main>
   )

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   REACH, TRAIL_MAX, TRAIL_MIN, TRAIL_START, TRAIL_STOPS, WORLD_HEIGHT, WORLD_WIDTH,
-  nearestStop, routePercent,
+  nearestStop,
 } from '../data/trail.js'
 
 const WALK_SPEED = 465
@@ -15,7 +15,7 @@ function limitToTrail(x) {
   return Math.max(TRAIL_MIN, Math.min(TRAIL_MAX, x))
 }
 
-export default function useTrailMovement({ stageRef, worldRef, shellRef, paused, onWalk }) {
+export default function useTrailMovement({ stageRef, worldRef, shellRef, paused }) {
   const model = useRef({
     x: TRAIL_START,
     direction: 1,
@@ -43,11 +43,13 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
 
     const scale = Math.max(position.height / WORLD_HEIGHT, position.width / WORLD_WIDTH)
     const viewWidth = position.width / scale
-    const camera = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, position.x - viewWidth * 0.48))
+    const followOffset = viewWidth * 0.48
+    const cameraAt = (x) => Math.max(0, Math.min(WORLD_WIDTH - viewWidth, x - followOffset))
+    const camera = cameraAt(position.x)
     const nearest = nearestStop(position.x)
     const nearbyId = Math.abs(nearest.x - position.x) <= REACH ? nearest.id : null
     const visibleIds = TRAIL_STOPS
-      .filter(({ signX }) => signX >= camera + 55 && signX <= camera + viewWidth - 55)
+      .filter(({ signX }) => signX >= camera && signX <= camera + viewWidth)
       .map(({ id }) => id)
     const key = [nearest.id, nearbyId, ...visibleIds].join('|')
 
@@ -59,7 +61,7 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
     const pose = showStride ? (1 + Math.floor(position.walkedDistance / POSE_DISTANCE)) % SPRITE_FRAMES : 0
     world.style.setProperty('--walker-pose', `${pose * 100 / (SPRITE_FRAMES - 1)}%`)
     world.dataset.moving = String(showStride)
-    shell.style.setProperty('--trail-progress', `${routePercent(position.x)}%`)
+    shell.style.setProperty('--intro-offset', `${(cameraAt(TRAIL_START) - camera) * scale}px`)
 
     if (key !== position.statusKey) {
       position.statusKey = key
@@ -121,7 +123,6 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
 
   const step = useCallback((direction) => {
     if (paused) return
-    onWalk()
     position.direction = direction
     const from = position.target?.stepDirection === direction ? position.target.x : position.x
     const destination = limitToTrail(from + direction * STEP_LENGTH)
@@ -133,7 +134,7 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
     }
     position.target = { x: destination, stepDirection: direction }
     queueFrame()
-  }, [draw, onWalk, paused, position, queueFrame])
+  }, [draw, paused, position, queueFrame])
 
   const press = useCallback((direction, source) => {
     if (paused || position.held.has(source)) return
@@ -154,7 +155,6 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
   const walkTo = useCallback((x, onArrival) => {
     if (paused) return
     stop()
-    onWalk()
     const destination = limitToTrail(x)
     position.direction = Math.sign(destination - position.x) || position.direction
 
@@ -167,7 +167,7 @@ export default function useTrailMovement({ stageRef, worldRef, shellRef, paused,
 
     position.target = { x: destination, onArrival }
     queueFrame()
-  }, [draw, onWalk, paused, position, queueFrame, stop])
+  }, [draw, paused, position, queueFrame, stop])
 
   const reset = useCallback(() => {
     stop()
